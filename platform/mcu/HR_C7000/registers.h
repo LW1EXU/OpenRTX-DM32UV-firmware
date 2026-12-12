@@ -169,6 +169,9 @@ typedef struct {
     volatile uint32_t DATA;  /* 0x04 8-bit data cycle */
     uint32_t RESERVED0[2];   /* 0x08 - 0x0c */
     volatile uint32_t WCFG;  /* 0x10 write strobe timing */
+    uint32_t RESERVED1[5];   /* 0x14 - 0x24 */
+    volatile uint32_t EN;    /* 0x28 b0 enable, b1 ready (RadioFoundry
+                              * docs/spec/hardware-dm32.md 3.10) */
 } LCD_TypeDef;
 /* LCD_WCFG_DEFAULT / LCD_RESET_BIT (panel-specific) live in the ST7735S driver. */
 
@@ -188,7 +191,11 @@ typedef struct {
                                        * the backlight stays dark. */
 } PWM_Channel_TypeDef;
 
-#define PWM_TIMER_HZ 42000000u /* post-PLL source feeding the PWM block */
+/* Post-PLL source feeding the PWM block (APB): 42 MHz on the HD2. A target
+ * whose bootloader leaves another APB clock overrides it (DM-32UV: 84 MHz). */
+#ifndef PWM_TIMER_HZ
+#define PWM_TIMER_HZ 42000000u
+#endif
 /* PWM ch0 duty-gating: the V2.1.3 boot leaves STATUS (0x10) and the three
  * reserved words 0x14-0x1c at 0x300.  Left at 0 they silently squash the duty
  * cycle -> backlight LED stays dark. */
@@ -243,9 +250,13 @@ typedef struct {
 #define I2C_STA_TFE (1u << 2)      /* tx FIFO empty */
 #define I2C_STA_RFNE (1u << 3)     /* rx FIFO not empty */
 #define I2C_CON_MASTER_FS 0x65u    /* master, 7-bit, fast-mode, restart-en */
-/* 400 kHz off the 42 MHz APB clock (clk/400000 = 105, split hi/lo). */
+/* 400 kHz off the 42 MHz APB clock (clk/400000 = 105, split hi/lo). A target
+ * with another APB clock overrides both (DM-32UV, 84 MHz: 0x61/0x68, as
+ * RadioFoundry's hardware-dm32.md 3.3 sets them). */
+#ifndef I2C_SCL_HCNT
 #define I2C_SCL_HCNT 0x2cu
 #define I2C_SCL_LCNT 0x34u
+#endif
 #define RTC_I2C_SLAVE 0x70u /* RTC device address (7'b1110000) */
 
 /* -------------------------------------------------------------------------
