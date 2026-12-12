@@ -199,7 +199,7 @@ void create_threads()
     #ifdef _MIOSIX
     // Max priority for RTX thread when running with miosix rtos
     struct sched_param param;
-    #ifdef PLATFORM_HD2
+    #if defined(PLATFORM_HD2) || defined(PLATFORM_DM32UV)
     // Above the codec thread (THREAD_PRIO_HIGH): threads of equal priority are
     // time-sliced every millisecond, and each timer interrupt costs about
     // 160 us on this port. The rtx thread works briefly and then blocks.

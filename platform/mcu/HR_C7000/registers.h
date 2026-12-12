@@ -105,9 +105,28 @@ typedef struct {
     uint32_t RESERVED11a[4]; /* 0x40c - 0x418 */
     volatile uint32_t
         LAYER2_STATUS; /* 0x41c [31]tx_slot_choose [8:0]tx_bit_cnt (§10.2.2.23) */
-    uint32_t RESERVED11b[80]; /* 0x420 - 0x55c */
+    uint32_t RESERVED11b[56]; /* 0x420 - 0x4fc */
+    volatile uint32_t FM_BANDWIDTH;    /* 0x500 FM rx/tx bandwidth & filters */
+    volatile uint32_t FM_DEV_COEF;     /* 0x504 FM deviation / limiter coeff */
+    volatile uint32_t FM_SQL;          /* 0x508 FM noise measure */
+    volatile uint32_t SUBVOICE_COEF;   /* 0x50c CTCSS/DCS/DTMF deviation */
+    volatile uint32_t FM_MOD;          /* 0x510 CTCSS/DCS/DTMF enable */
+    uint32_t RESERVED12a;              /* 0x514 */
+    volatile uint32_t CTCSS_ADDR;      /* 0x518 CTCSS table address */
+    volatile uint32_t USER_DEFINE_CTC; /* 0x51c custom CTCSS frequency */
+    volatile uint32_t CDCSS_ADDR;      /* 0x520 DCS code */
+    uint32_t RESERVED12b;              /* 0x524 */
+    volatile uint32_t TONE_SEND_CTRL;  /* 0x528 DTMF / single tone key */
+    uint32_t RESERVED12c[9];           /* 0x52c - 0x54c */
+    volatile uint32_t FM_TONE1;        /* 0x550 */
+    volatile uint32_t FM_TONE2;        /* 0x554 */
+    volatile uint32_t FM_TONE3;        /* 0x558 */
+    volatile uint32_t FM_TONE4;        /* 0x55c */
     volatile uint32_t
         FM_PTT; /* 0x560 bit0=1 keys the modem FM-TX engine (ch.11) */
+    uint32_t RESERVED12d;              /* 0x564 */
+    volatile uint32_t FM_DECODE_FLAG2; /* 0x568 CTCSS/DCS match flags */
+    volatile uint32_t FM_ADDR_SW;      /* 0x56c FM audio RAM half (1 or 2) */
 } SOCSYS_TypeDef;
 
 /* Offset guards: a wrong offset here is a silent hardware bug, so pin the
@@ -147,7 +166,11 @@ static_assert(offsetof(SOCSYS_TypeDef, LAYER2_TXRX_CTRL) == 0x408,
               "SOCSYS LAYER2_TXRX_CTRL");
 static_assert(offsetof(SOCSYS_TypeDef, LAYER2_STATUS) == 0x41c,
               "SOCSYS LAYER2_STATUS");
+static_assert(offsetof(SOCSYS_TypeDef, FM_BANDWIDTH) == 0x500,
+              "SOCSYS FM_BANDWIDTH");
 static_assert(offsetof(SOCSYS_TypeDef, FM_PTT) == 0x560, "SOCSYS FM_PTT");
+static_assert(offsetof(SOCSYS_TypeDef, FM_ADDR_SW) == 0x56c,
+              "SOCSYS FM_ADDR_SW");
 
 /* work_mode / interrupt-mask value macros (analog FM). */
 #define WORK_MODE_FM_MOD 0x80u /* work_mode bit7: FM analog modulator mode */
@@ -166,6 +189,16 @@ static_assert(offsetof(SOCSYS_TypeDef, FM_PTT) == 0x560, "SOCSYS FM_PTT");
 #define LAYER2_TXRX_CTRL_PHY_TX 0x81u  /* [7]txnextsloten + [0]autotest */
 #define MODEM_TX_RAM ((volatile uint8_t *)0x16000000u) /* SEND_DATA0 */
 #define MODEM_TX_BANK1_OFFSET 0x24u                    /* SEND_DATA1 */
+#define MODEM_FM_TX_AUDIO ((volatile uint8_t *)0x16000030u) /* FM TX sample RAM */
+#define MODEM_FM_RX_AUDIO ((volatile uint8_t *)0x160004e0u) /* FM RX sample RAM */
+#define MODEM_PROMPT_FIFO ((volatile uint8_t *)0x16000980u) /* 32-sample prompt FIFO */
+
+#define AUDIO_CONTROL_FM_PLAY (1u << 6)
+#define AUDIO_CONTROL_RING_PLAY (1u << 7)
+#define AUDIO_CONTROL_RING_FULL (1u << 31)
+#define SYS_INTERP_FM_RX (1u << 14)
+#define SYS_INTERP_FM_TX (1u << 15)
+#define HRC7000_IRQ_MODEM_SYS 29u /* PIC source for MODEM_IRQ (FM RX/TX) */
 
 /*
  * Microphone -> codec ADC -> CPU capture through the PCM bridge (SAHB
@@ -403,6 +436,8 @@ typedef struct {
 #define I2C2 ((I2C_TypeDef *)0x14080000u) /* internal bus: RTC */
 #define ADC_HW ((ADC_TypeDef *)0x140d0000u)
 #define DAC_HW ((DAC_TypeDef *)0x140f0000u)
-#define UART2 ((UART_TypeDef *)0x14050000u) /* GPS module port */
+#define UART0 ((UART_TypeDef *)0x14030000u) /* programming cable / console */
+#define UART1 ((UART_TypeDef *)0x14040000u) /* GPS on DM-32UV */
+#define UART2 ((UART_TypeDef *)0x14050000u) /* GPS module port on HD2 */
 
 #endif                                      /* HRC7000_REGISTERS_H */

@@ -13,10 +13,10 @@
  * Threads' stack sizes
  */
 #define UI_THREAD_STKSIZE     2048
-#ifdef PLATFORM_HD2
-// The M17 mode creates the codec2 state on the rtx thread, and interrupts
-// nest on its stack: 1 kB overflowed on the HD2
-#define RTX_THREAD_STKSIZE    2048
+#if defined(PLATFORM_HD2) || defined(PLATFORM_DM32UV)
+// M17 / D-Star create codec states on the rtx thread, and interrupts
+// nest on its stack: 1 kB overflowed on HR_C7000 targets
+#define RTX_THREAD_STKSIZE    4096
 #else
 #define RTX_THREAD_STKSIZE    1024
 #endif
@@ -26,7 +26,7 @@
 /**
  * Thread priority levels, UNIX-like: lower level, higher thread priority
  */
-#if defined(_MIOSIX) && defined(PLATFORM_HD2)
+#if defined(_MIOSIX) && (defined(PLATFORM_HD2) || defined(PLATFORM_DM32UV))
 // Miosix v3 counts the other way: the highest number is the highest priority,
 // and a thread created without a priority gets 1.
 #define THREAD_PRIO_RT      3

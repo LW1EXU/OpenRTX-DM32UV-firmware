@@ -71,8 +71,18 @@
 #define KBD_ROW(n) GPIOC, (KBD_ROW_SHIFT + (n))
 #define KBD_COL(n) GPIOB, (KBD_COL_SHIFT + (n))
 
-/* Transmitter safety: PA selects, kept low until the radio driver (RF 5) */
-#define UHF_PA GPIOB, 3
-#define VHF_PA GPIOB, 23
+/* FD6818 3-wire bit-banged RF bus (RF 5, 8.1) */
+#define FD_CLK GPIOA, 7
+#define FD_DATA GPIOA, 8
+#define FD_CS GPIOA, 24
+
+/* RF front-end & audio path selects (RF 5, 8.5, 9) */
+#define VHF_LNA GPIOB, 2     /* active-high */
+#define UHF_PA GPIOB, 3      /* active-high */
+#define UHF_LNA GPIOB, 4     /* active-high */
+#define MIC_PATH GPIOB, 14   /* 1 = FM analog mic, 0 = HR_C7000 codec */
+#define SPK_SOURCE GPIOB, 15 /* 1 = FD6818 direct FM audio, 0 = HR_C7000 codec */
+#define AMP_EN GPIOB, 21     /* 1 = speaker amplifier enabled */
+#define VHF_PA GPIOB, 23     /* active-high */
 
 #endif /* DM32UV_PINMAP_H */

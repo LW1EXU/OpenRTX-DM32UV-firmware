@@ -12,6 +12,8 @@
 
 #include "interfaces/platform.h"
 #include "interfaces/nvmem.h"
+#include "interfaces/audio.h"
+#include "interfaces/delays.h"
 #include "peripherals/gpio.h"
 #include "peripherals/rtc.h"
 #include "drivers/ADC/adcHrc7000.h"
@@ -46,10 +48,12 @@ void platform_init()
     adcHrc7000_init(&adc1); /* battery on ADC_VBAT_CH */
     rtc_init();
     nvm_init(); /* settings and VFO, read by state_init() right after */
+    audio_init();
 }
 
 void platform_terminate()
 {
+    audio_terminate();
     backlight_terminate();
     gpio_clearPin(KEY_BKLIGHT);
     platform_ledOff(GREEN);
@@ -73,9 +77,23 @@ bool platform_pwrButtonStatus()
 
 bool platform_getPttStatus()
 {
-    /* Active-low.  The same line carries the cable's serial data to UART0, so
-     * a host sending data reads as PTT presses (RF 6.2).  Nothing transmits in
-     * this build; the radio driver will add RadioFoundry's quiet-line gate. */
+    /* Active-low on PTB11, which is shared with UART0 RXD from the programming
+     * cable (RF 6.2). Drain any serial bytes and hold PTT quiet for 50 ms
+     * after cable traffic so programming/console traffic never keys TX. */
+    static long long uartQuietUntil = 0;
+    long long now = getTick();
+    bool sawSerial = false;
+
+    while ((UART0->LSR & UART_LSR_DR) != 0u) {
+        (void)UART0->RBR;
+        sawSerial = true;
+    }
+    if (sawSerial)
+        uartQuietUntil = now + 50;
+
+    if (now < uartQuietUntil)
+        return false;
+
     return gpio_readPin(PTT_SW) == 0;
 }
 

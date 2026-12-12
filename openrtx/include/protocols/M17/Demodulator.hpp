@@ -11,21 +11,24 @@
 #error This header is C++ only!
 #endif
 
+#include "hwconfig.h"
+#include "protocols/M17/Datatypes.hpp"
+#include "protocols/M17/Constants.hpp"
+#ifndef CONFIG_M17_HW_DEMODULATOR
 #include "core/iir.hpp"
-#include <cstdint>
-#include <cstddef>
-#include <memory>
-#include <array>
 #include "core/dsp.h"
 #include <cmath>
 #include "core/audio_path.h"
 #include "core/audio_stream.h"
-#include "protocols/M17/Datatypes.hpp"
-#include "protocols/M17/Constants.hpp"
 #include "protocols/M17/Correlator.hpp"
 #include "protocols/M17/Synchronizer.hpp"
 #include "protocols/M17/DevEstimator.hpp"
 #include "protocols/M17/ClockRecovery.hpp"
+#endif
+#include <cstdint>
+#include <cstddef>
+#include <memory>
+#include <array>
 
 namespace M17
 {
@@ -96,6 +99,7 @@ public:
 
 private:
 
+#ifndef CONFIG_M17_HW_DEMODULATOR
     /**
      * Quantize a given sample to its corresponding symbol and append it to the
      * ongoing frame. When a frame is complete, it swaps the pointers and updates
@@ -194,6 +198,11 @@ private:
     Iir          < 3 >                                        sampleFilter{sfNum, sfDen};
     DevEstimator                                              devEstimator;
     ClockRecovery< SAMPLES_PER_SYMBOL >                       clockRec;
+#else
+    frame_t                        readyFrame;      ///< Fully demodulated frame to be returned.
+    bool                           locked;          ///< Current lock state
+    bool                           sampling;        ///< Baseband AF sampling active
+#endif
 };
 
 } /* M17 */

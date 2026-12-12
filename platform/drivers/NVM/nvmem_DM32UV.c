@@ -239,8 +239,17 @@ void nvm_terminate()
 
 void nvm_readCalibData(void *buf)
 {
-    /* Phase 2: the factory calibration page (RF 11), read only. */
     (void)buf;
+}
+
+/* Read-only access to any address of the 16 MB data flash (factory calibration
+ * at 0xA7000, Baofeng codeplug). Writes and erases remain locked to WINDOW_BASE
+ * inside guard_write/guard_erase. */
+bool nvm_readDataFlash(uint32_t addr, void *buf, uint32_t len)
+{
+    if (!nvmReady)
+        return false;
+    return guard_read(&dataFlash, addr, buf, len) == 0;
 }
 
 void nvm_readHwInfo(hwInfo_t *info)

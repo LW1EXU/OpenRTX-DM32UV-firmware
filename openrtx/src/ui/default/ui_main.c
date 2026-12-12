@@ -214,6 +214,52 @@ void _ui_drawModeInfo(ui_state_t* ui_state)
             break;
         }
         #endif
+
+        #ifdef CONFIG_DSTAR
+        case OPMODE_DSTAR:
+        {
+            rtxStatus_t rtxStatus = rtx_getCurrentStatus();
+            if(rtxStatus.dstarOk)
+            {
+                gfx_drawSymbol(layout.line1_pos, layout.line1_symbol_size, TEXT_ALIGN_LEFT,
+                               color_white, SYMBOL_CALL_MADE);
+                if(rtxStatus.DSTAR_my2[0] != '\0')
+                    gfx_print(layout.line1_pos, layout.line2_font, TEXT_ALIGN_CENTER,
+                              color_white, "%s/%s", rtxStatus.DSTAR_my1, rtxStatus.DSTAR_my2);
+                else
+                    gfx_print(layout.line1_pos, layout.line2_font, TEXT_ALIGN_CENTER,
+                              color_white, "%s", rtxStatus.DSTAR_my1);
+
+                gfx_drawSymbol(layout.line2_pos, layout.line2_symbol_size, TEXT_ALIGN_LEFT,
+                               color_white, SYMBOL_CALL_RECEIVED);
+                gfx_print(layout.line2_pos, layout.line2_font, TEXT_ALIGN_CENTER,
+                          color_white, "%s",
+                          rtxStatus.DSTAR_ur[0] ? rtxStatus.DSTAR_ur : "CQCQCQ");
+
+                if(rtxStatus.DSTAR_msg[0] != '\0')
+                {
+                    gfx_print(layout.line3_pos, layout.line2_font, TEXT_ALIGN_CENTER,
+                              color_white, "%.20s", rtxStatus.DSTAR_msg);
+                }
+                if(rtxStatus.DSTAR_rpt1[0] != '\0')
+                {
+                    gfx_drawSymbol(layout.line4_pos, layout.line3_symbol_size, TEXT_ALIGN_LEFT,
+                                   color_white, SYMBOL_ACCESS_POINT);
+                    gfx_print(layout.line4_pos, layout.line2_font, TEXT_ALIGN_CENTER,
+                              color_white, "%s", rtxStatus.DSTAR_rpt1);
+                }
+            }
+            else
+            {
+                const char *ur = (last_state.settings.dstar_urcall[0] != '\0')
+                               ? last_state.settings.dstar_urcall
+                               : "CQCQCQ";
+                gfx_print(layout.line2_pos, layout.line2_font, TEXT_ALIGN_CENTER,
+                          color_white, "DSTAR %s", ur);
+            }
+            break;
+        }
+        #endif
     }
 }
 
@@ -350,6 +396,17 @@ void _ui_drawMainBottom()
                                 true);
             break;
         #endif
+        #ifdef CONFIG_DSTAR
+        case OPMODE_DSTAR:
+            gfx_drawSmeterLevel(meter_pos,
+                                meter_width,
+                                meter_height,
+                                rssi,
+                                mic_level,
+                                volume,
+                                true);
+            break;
+        #endif
     }
 }
 
@@ -359,10 +416,19 @@ void _ui_drawMainVFO(ui_state_t* ui_state)
     _ui_drawMainTop(ui_state);
     _ui_drawModeInfo(ui_state);
 
-    #ifdef CONFIG_M17
-    // Show VFO frequency if the OpMode is not M17 or there is no valid LSF data
+    #if defined(CONFIG_M17) || defined(CONFIG_DSTAR)
+    // Show VFO frequency unless active M17 LSF or D-Star RX call is displayed
     rtxStatus_t status = rtx_getCurrentStatus();
-    if((status.opMode != OPMODE_M17) || (status.lsfOk == false))
+    bool hideFreq = false;
+    #ifdef CONFIG_M17
+    if((status.opMode == OPMODE_M17) && (status.lsfOk == true))
+        hideFreq = true;
+    #endif
+    #ifdef CONFIG_DSTAR
+    if((status.opMode == OPMODE_DSTAR) && (status.dstarOk == true))
+        hideFreq = true;
+    #endif
+    if(!hideFreq)
     #endif
         _ui_drawFrequency();
 
@@ -383,10 +449,18 @@ void _ui_drawMainMEM(ui_state_t* ui_state)
     _ui_drawMainTop(ui_state);
     _ui_drawModeInfo(ui_state);
 
-    #ifdef CONFIG_M17
-    // Show channel data if the OpMode is not M17 or there is no valid LSF data
+    #if defined(CONFIG_M17) || defined(CONFIG_DSTAR)
     rtxStatus_t status = rtx_getCurrentStatus();
-    if((status.opMode != OPMODE_M17) || (status.lsfOk == false))
+    bool hideFreq = false;
+    #ifdef CONFIG_M17
+    if((status.opMode == OPMODE_M17) && (status.lsfOk == true))
+        hideFreq = true;
+    #endif
+    #ifdef CONFIG_DSTAR
+    if((status.opMode == OPMODE_DSTAR) && (status.dstarOk == true))
+        hideFreq = true;
+    #endif
+    if(!hideFreq)
     #endif
     {
         _ui_drawBankChannel();

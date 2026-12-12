@@ -9,7 +9,7 @@
 #include <pthread.h>
 #include "core/threads.h"
 // codec2 system library has a weird include prefix
-#if defined(PLATFORM_LINUX)
+#if defined(PLATFORM_LINUX) && __has_include(<codec2/codec2.h>)
 #include <codec2/codec2.h>
 #else
 #include "codec2.h"
@@ -50,7 +50,7 @@ static uint8_t writePos;
 static uint8_t numElements;
 static uint64_t dataBuffer[BUF_SIZE];
 
-#ifdef PLATFORM_HD2
+#if defined(PLATFORM_HD2) || defined(PLATFORM_DM32UV)
 // Creating the codec2 state takes about 0.6 s on the HD2. Done at every PTT,
 // the first speech block is that late and the transmission starts with a gap
 // and with filler frames. Create it once, when the mode starts, and share it
@@ -92,7 +92,7 @@ void codec_init()
     initCnt += 1;
     pthread_mutex_unlock(&init_mutex);
 
-#ifdef PLATFORM_HD2
+#if defined(PLATFORM_HD2) || defined(PLATFORM_DM32UV)
     codecAcquire();
 #endif
 
@@ -117,7 +117,7 @@ void codec_terminate()
     if (running)
         stopThread();
 
-#ifdef PLATFORM_HD2
+#if defined(PLATFORM_HD2) || defined(PLATFORM_DM32UV)
     codec2_destroy(sharedCodec2);
     sharedCodec2 = NULL;
 #endif

@@ -3,11 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # OpenRTX for the Baofeng DM-32UV (HR_C7000 / CK803S), on the miosix board
-# hrc7000_dm32uv.  Built the same way as the HD2 target next door.
-#
-# Phase 1 scope: display, backlight, keypad, encoder, LEDs, RTC, battery,
-# settings storage in the data flash and the default UI.  The radio, audio,
-# voice prompts and codeplug use stubs, so nothing transmits.
+# hrc7000_dm32uv.  Full FM + M17 + D-Star firmware (no DMR).
 cmake_minimum_required(VERSION 3.21)
 
 set(MIOSIX_KPATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../../miosix-kernel/miosix"
@@ -25,7 +21,7 @@ add_subdirectory(${MIOSIX_KPATH} miosix EXCLUDE_FROM_ALL)
 # OpenRTX repo root: this dir is <root>/platform/targets/DM-32UV, so up 3.
 set(ORTX ${CMAKE_SOURCE_DIR}/../../..)
 
-# --- Hardware-agnostic OpenRTX core (the HD2 list) --------------------------
+# --- Hardware-agnostic OpenRTX core -----------------------------------------
 set(ORTX_CORE
     ${ORTX}/openrtx/src/core/state.c
     ${ORTX}/openrtx/src/core/threads.c
@@ -45,6 +41,8 @@ set(ORTX_CORE
     ${ORTX}/openrtx/src/core/memory_profiling.cpp
     ${ORTX}/openrtx/src/core/audio_path.cpp
     ${ORTX}/openrtx/src/core/audio_stream.c
+    ${ORTX}/openrtx/src/core/audio_codec.c
+    ${ORTX}/openrtx/src/core/dsp.cpp
     ${ORTX}/openrtx/src/core/voicePromptUtils.c)
 
 # --- Default UI -------------------------------------------------------------
@@ -54,7 +52,7 @@ set(ORTX_UI
     ${ORTX}/openrtx/src/ui/default/ui_menu.c
     ${ORTX}/openrtx/src/ui/default/ui_strings.c)
 
-# --- DM-32UV platform and drivers -------------------------------------------
+# --- DM-32UV platform and board drivers -------------------------------------
 set(ORTX_DM32UV
     ${ORTX}/platform/targets/DM-32UV/platform.c
     ${ORTX}/platform/targets/DM-32UV/hwconfig.c
@@ -69,16 +67,52 @@ set(ORTX_DM32UV
     ${ORTX}/platform/drivers/NVM/W25Qx.c
     ${ORTX}/platform/drivers/NVM/eeep.c
     ${ORTX}/platform/drivers/NVM/nvmem_DM32UV.c
+    ${ORTX}/platform/drivers/NVM/baofeng_cal.c
     ${ORTX}/platform/mcu/HR_C7000/drivers/delays.cpp)
 
-# --- Radio task with stub hardware ------------------------------------------
-# rtx.cpp and the FM mode run against the radio and audio stubs: the UI works,
-# the radio stays silent and never keys the transmitter.
+# --- Radio (FD6818 + HR_C7000) & Audio (Mic PCM + Prompt FIFO Speaker) ------
 set(ORTX_RADIO
     ${ORTX}/openrtx/src/rtx/rtx.cpp
     ${ORTX}/openrtx/src/rtx/OpMode_FM.cpp
-    ${ORTX}/platform/drivers/stubs/radio_stub.c
-    ${ORTX}/platform/drivers/stubs/audio_stub.c)
+    ${ORTX}/platform/drivers/baseband/radio_DM32UV.cpp
+    ${ORTX}/platform/drivers/baseband/hrc7000_dm32.cpp
+    ${ORTX}/platform/drivers/baseband/fsk4Hrc7000.c
+    ${ORTX}/platform/drivers/baseband/fd6818/fd6818.c
+    ${ORTX}/platform/drivers/baseband/fd6818/fd6818_setup_b.c
+    ${ORTX}/platform/drivers/baseband/fd6818/rfbus.c
+    ${ORTX}/platform/drivers/baseband/fd6818/subaudio.c
+    ${ORTX}/platform/drivers/audio/audio_DM32UV.cpp
+    ${ORTX}/platform/drivers/audio/inputStream_HD2.cpp
+    ${ORTX}/platform/drivers/audio/outputStream_DM32UV.cpp)
+
+# --- M17 (HR_C7000 HW 4FSK TX + 8 kHz Softmodem RX + Fixed-Point Codec2) ---
+set(ORTX_M17
+    ${ORTX}/openrtx/src/rtx/OpMode_M17.cpp
+    ${ORTX}/openrtx/src/protocols/M17/DSP.cpp
+    ${ORTX}/openrtx/src/protocols/M17/Golay.cpp
+    ${ORTX}/openrtx/src/protocols/M17/MetaText.cpp
+    ${ORTX}/openrtx/src/protocols/M17/Callsign.cpp
+    ${ORTX}/openrtx/src/protocols/M17/FrameEncoder.cpp
+    ${ORTX}/openrtx/src/protocols/M17/FrameDecoder.cpp
+    ${ORTX}/openrtx/src/protocols/M17/LinkSetupFrame.cpp
+    ${ORTX}/platform/drivers/baseband/Modulator_HRC7000.cpp
+    ${ORTX}/platform/drivers/baseband/Demodulator_HRC7000.cpp
+    ${ORTX}/platform/targets/DM-32UV/codec2_fixed/codec2_fixed_3200.c
+    ${ORTX}/platform/targets/DM-32UV/codec2_fixed/codec2_dm32uv.c)
+
+# --- D-Star DV (GMSK FM-RAM TX + 8 kHz Softmodem RX + Fixed-Point AMBE2400) -
+set(ORTX_DSTAR
+    ${ORTX}/openrtx/src/rtx/OpMode_DSTAR.cpp
+    ${ORTX}/openrtx/src/protocols/DSTAR/air/air_softmodem.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/dmr/ambe/ambeFec.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/mbe/mbe_dsp.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/mbe/mbe_est.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/mbe/mbe_synth.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/mbe/mbe_tab.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/dstar/ambe2400.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/dstar/ambe_wire.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/dstar/dv_frame.c
+    ${ORTX}/openrtx/src/protocols/DSTAR/dstar/dv_stream.c)
 
 set(ORTX_STUBS
     ${ORTX}/platform/drivers/stubs/cps_io_stub.c
@@ -90,20 +124,24 @@ set(ORTX_LIBS
 
 add_executable(openrtx_dm32uv
     ${ORTX}/openrtx/src/main.c
-    ${ORTX_CORE} ${ORTX_UI} ${ORTX_DM32UV} ${ORTX_RADIO} ${ORTX_STUBS}
-    ${ORTX_LIBS})
+    ${ORTX_CORE} ${ORTX_UI} ${ORTX_DM32UV} ${ORTX_RADIO} ${ORTX_M17}
+    ${ORTX_DSTAR} ${ORTX_STUBS} ${ORTX_LIBS})
 
 target_include_directories(openrtx_dm32uv PRIVATE
     ${CMAKE_SOURCE_DIR}
     ${ORTX}/openrtx/include
     ${ORTX}/platform
     ${ORTX}/platform/targets/DM-32UV
+    ${ORTX}/platform/targets/DM-32UV/codec2_fixed
     ${ORTX}/platform/mcu/HR_C7000
+    ${ORTX}/platform/drivers/baseband/fd6818
+    ${ORTX}/platform/drivers/NVM
+    ${ORTX}/openrtx/src/protocols/DSTAR
+    ${ORTX}/openrtx/src/protocols/DSTAR/dstar
+    ${ORTX}/openrtx/src/protocols/DSTAR/hal
     ${ORTX}/lib/minmea/include
     ${ORTX}/lib/QRCode/include)
 
-# APB runs at 84 MHz here (42 MHz on the HD2): the PWM clock and the I2C2
-# timing the RTC bus needs (RadioFoundry hardware-dm32.md 3.3).
 if(NOT DEFINED GIT_VERSION)
     set(GIT_VERSION "dm32uv-dev")
 endif()

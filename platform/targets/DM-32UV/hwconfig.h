@@ -31,6 +31,13 @@ extern "C" {
 #define CONFIG_BAT_LIION
 #define CONFIG_BAT_NCELLS 2
 
+/* Digital modes: M17 (HR_C7000 4FSK TX + 8 kHz AF RX) and D-Star (GMSK + AMBE2400) */
+#define CONFIG_M17
+#define CONFIG_M17_HW_MODULATOR
+#define CONFIG_M17_HW_DEMODULATOR
+#define CONFIG_DSTAR
+#define CONFIG_MIC_GAIN 1
+
 /* On-chip ADC channels (HR_C7000 ADC block). */
 enum AdcChannels {
     ADC_VBAT_CH = 2, /* battery pack, channel C (hardware-dm32.md 3.7) */

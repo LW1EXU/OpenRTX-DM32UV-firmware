@@ -42,6 +42,13 @@ static struct {
 
 void fsk4Hrc7000_setup(const uint8_t devReduce)
 {
+    fsk4Hrc7000_setupCalibrated(FSK4_SIG_CENTER,
+                                FSK4_MOD_BIAS_BASE | ((uint32_t)devReduce << 8)
+                                    | devReduce);
+}
+
+void fsk4Hrc7000_setupCalibrated(uint32_t sigCenter, uint32_t modBias)
+{
     saved.workMode = SOCSYS->WORK_MODE;
     saved.audioControl = SOCSYS->AUDIO_CONTROL;
     saved.audioBufferClr = SOCSYS->AUDIO_BUFFER_CLR;
@@ -56,17 +63,11 @@ void fsk4Hrc7000_setup(const uint8_t devReduce)
     SOCSYS->LAYER2_SLOTON = 0u;
     SOCSYS->LAYER2_TXRX_CTRL = 0u;
 
-    /*
-     * RF_MODE, RF_CONTROL, BB_ADC_CTRL, CLK_MGR_REG2C and SYS_INTERP_MASK
-     * already hold the values this mode needs: radio_init() programs them for
-     * analog FM, and the vendor DMR-TX path uses the same ones.
-     */
     SOCSYS->AUDIO_CONTROL = FSK4_AUDIO_CONTROL;
     SOCSYS->AUDIO_BUFFER_CLR = FSK4_AUDIO_BUFFER_CLR;
     SOCSYS->TX_IF_FREQ = FSK4_TX_IF_FREQ;
-    SOCSYS->SIG_CENTER = FSK4_SIG_CENTER;
-    SOCSYS->RF_MOD_BIAS = FSK4_MOD_BIAS_BASE | ((uint32_t)devReduce << 8)
-                        | devReduce;
+    SOCSYS->SIG_CENTER = sigCenter;
+    SOCSYS->RF_MOD_BIAS = modBias;
     SOCSYS->DEV_LIMITER = FSK4_DEV_LIMITER;
 }
 

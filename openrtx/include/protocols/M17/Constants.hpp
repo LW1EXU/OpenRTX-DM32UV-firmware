@@ -8,6 +8,7 @@
 #define CONSTANTS_H
 
 #include "protocols/M17/Datatypes.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <array>
 

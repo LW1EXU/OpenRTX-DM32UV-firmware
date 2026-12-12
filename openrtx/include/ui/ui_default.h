@@ -49,6 +49,9 @@ enum uiScreen
     SETTINGS_GPS,
     SETTINGS_RADIO,
     SETTINGS_M17,
+#ifdef CONFIG_DSTAR
+    SETTINGS_DSTAR,
+#endif
     SETTINGS_FM,
     SETTINGS_ACCESSIBILITY,
     SETTINGS_RESET2DEFAULTS,
@@ -88,6 +91,9 @@ enum settingsItems
     S_RADIO,
 #ifdef CONFIG_M17
     S_M17,
+#endif
+#ifdef CONFIG_DSTAR
+    S_DSTAR,
 #endif
     S_FM,
     S_ACCESSIBILITY,
@@ -144,6 +150,18 @@ enum settingsM17Items
     M17_CAN,
     M17_CAN_RX
 };
+
+#ifdef CONFIG_DSTAR
+enum settingsDstarItems
+{
+    DSTAR_CALLSIGN = 0,
+    DSTAR_URCALL,
+    DSTAR_RPT1,
+    DSTAR_RPT2,
+    DSTAR_SUFFIX,
+    DSTAR_TXMSG
+};
+#endif
 
 enum settingsFMItems
 {
@@ -246,6 +264,9 @@ extern const char *display_items[];
 extern const char *settings_gps_items[];
 extern const char *settings_radio_items[];
 extern const char *settings_m17_items[];
+#ifdef CONFIG_DSTAR
+extern const char *settings_dstar_items[];
+#endif
 extern const char *settings_fm_items[];
 extern const char * settings_accessibility_items[];
 extern const char *backup_restore_items[];
@@ -257,6 +278,9 @@ extern const uint8_t display_num;
 extern const uint8_t settings_gps_num;
 extern const uint8_t settings_radio_num;
 extern const uint8_t settings_m17_num;
+#ifdef CONFIG_DSTAR
+extern const uint8_t settings_dstar_num;
+#endif
 extern const uint8_t settings_fm_num;
 extern const uint8_t settings_accessibility_num;
 extern const uint8_t backup_restore_num;

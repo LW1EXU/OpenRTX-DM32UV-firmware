@@ -67,9 +67,23 @@ openrtx_src = ['openrtx/src/core/state.c',
                'openrtx/src/protocols/M17/Demodulator.cpp',
                'openrtx/src/protocols/M17/FrameEncoder.cpp',
                'openrtx/src/protocols/M17/FrameDecoder.cpp',
-               'openrtx/src/protocols/M17/LinkSetupFrame.cpp']
+               'openrtx/src/protocols/M17/LinkSetupFrame.cpp',
+               'openrtx/src/rtx/OpMode_DSTAR.cpp',
+               'openrtx/src/protocols/DSTAR/air/air_softmodem.c',
+               'openrtx/src/protocols/DSTAR/dmr/ambe/ambeFec.c',
+               'openrtx/src/protocols/DSTAR/mbe/mbe_dsp.c',
+               'openrtx/src/protocols/DSTAR/mbe/mbe_est.c',
+               'openrtx/src/protocols/DSTAR/mbe/mbe_synth.c',
+               'openrtx/src/protocols/DSTAR/mbe/mbe_tab.c',
+               'openrtx/src/protocols/DSTAR/dstar/ambe2400.c',
+               'openrtx/src/protocols/DSTAR/dstar/ambe_wire.c',
+               'openrtx/src/protocols/DSTAR/dstar/dv_frame.c',
+               'openrtx/src/protocols/DSTAR/dstar/dv_stream.c']
 
-openrtx_inc = ['openrtx/include', 'platform']
+openrtx_inc = ['openrtx/include', 'platform',
+               'openrtx/src/protocols/DSTAR',
+               'openrtx/src/protocols/DSTAR/dstar',
+               'openrtx/src/protocols/DSTAR/hal']
 
 ##
 ## OpenRTX UI sources

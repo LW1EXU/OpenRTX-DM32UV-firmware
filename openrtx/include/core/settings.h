@@ -51,6 +51,11 @@ typedef struct
     bool    showBatteryIcon;      // Battery display true: icon, false: percentage
     bool    gpsSetTime;           // Use GPS to ajust RTC time
     char    M17_meta_text[53];    // M17 Meta Text to send
+    char    dstar_urcall[9];      // D-Star URCALL (default CQCQCQ)
+    char    dstar_rpt1[9];        // D-Star RPT1 (blank = direct)
+    char    dstar_rpt2[9];        // D-Star RPT2 (blank = direct)
+    char    dstar_suffix[5];      // D-Star MY2 suffix (4 chars)
+    char    dstar_msg[21];        // D-Star DV slow-data TX message
 }
 __attribute__((packed)) settings_t;
 
@@ -79,6 +84,11 @@ static const settings_t default_settings =
     false,                        // Display battery icon
     false,                        // Update RTC with GPS
     "OpenRTX",                    // Default M17 meta text
+    "CQCQCQ",                     // Default D-Star URCALL
+    "",                           // Default D-Star RPT1 (direct)
+    "",                           // Default D-Star RPT2 (direct)
+    "DM32",                       // Default D-Star MY2 suffix
+    "OpenRTX DM-32UV",            // Default D-Star TX message
 };
 
 #endif /* SETTINGS_H */

@@ -98,6 +98,9 @@ extern void _ui_drawSettingsTimeDateSet(ui_state_t* ui_state);
 #endif
 extern void _ui_drawSettingsDisplay(ui_state_t* ui_state);
 extern void _ui_drawSettingsM17(ui_state_t* ui_state);
+#ifdef CONFIG_DSTAR
+extern void _ui_drawSettingsDstar(ui_state_t* ui_state);
+#endif
 extern void _ui_drawSettingsFM(ui_state_t* ui_state);
 extern void _ui_drawSettingsVoicePrompts(ui_state_t* ui_state);
 extern void _ui_drawSettingsReset2Defaults(ui_state_t* ui_state);
@@ -130,6 +133,9 @@ const char *settings_items[] =
     "Radio",
 #ifdef CONFIG_M17
     "M17",
+#endif
+#ifdef CONFIG_DSTAR
+    "D-STAR",
 #endif
     "FM",
     "Accessibility",
@@ -173,6 +179,18 @@ const char * settings_m17_items[] =
     "CAN",
     "CAN RX Check"
 };
+
+#ifdef CONFIG_DSTAR
+const char * settings_dstar_items[] =
+{
+    "Callsign",
+    "URCALL",
+    "RPT1",
+    "RPT2",
+    "Suffix",
+    "TX Msg"
+};
+#endif
 
 const char* settings_fm_items[] =
 {
@@ -263,6 +281,9 @@ const uint8_t settings_gps_num = sizeof(settings_gps_items)/sizeof(settings_gps_
 const uint8_t settings_radio_num = sizeof(settings_radio_items)/sizeof(settings_radio_items[0]);
 #ifdef CONFIG_M17
 const uint8_t settings_m17_num = sizeof(settings_m17_items)/sizeof(settings_m17_items[0]);
+#endif
+#ifdef CONFIG_DSTAR
+const uint8_t settings_dstar_num = sizeof(settings_dstar_items)/sizeof(settings_dstar_items[0]);
 #endif
 const uint8_t settings_fm_num = sizeof(settings_fm_items) / sizeof(settings_fm_items[0]);
 const uint8_t settings_accessibility_num = sizeof(settings_accessibility_items)/sizeof(settings_accessibility_items[0]);
@@ -992,15 +1013,37 @@ static void _ui_fsm_menuMacro(kbd_msg_t msg, bool *sync_rtx)
             }
             break;
         case 5:
-            // Cycle through radio modes
-            #ifdef CONFIG_M17
+            // Cycle through radio modes: FM -> M17 -> DSTAR -> FM
             if(state.channel.mode == OPMODE_FM)
+            {
+            #ifdef CONFIG_M17
                 state.channel.mode = OPMODE_M17;
-            else if(state.channel.mode == OPMODE_M17)
+            #elif defined(CONFIG_DSTAR)
+                state.channel.mode = OPMODE_DSTAR;
+            #else
                 state.channel.mode = OPMODE_FM;
-            else //catch any invalid states so they don't get locked out
             #endif
+            }
+            #ifdef CONFIG_M17
+            else if(state.channel.mode == OPMODE_M17)
+            {
+            #ifdef CONFIG_DSTAR
+                state.channel.mode = OPMODE_DSTAR;
+            #else
                 state.channel.mode = OPMODE_FM;
+            #endif
+            }
+            #endif
+            #ifdef CONFIG_DSTAR
+            else if(state.channel.mode == OPMODE_DSTAR)
+            {
+                state.channel.mode = OPMODE_FM;
+            }
+            #endif
+            else
+            {
+                state.channel.mode = OPMODE_FM;
+            }
             *sync_rtx = true;
             vp_announceRadioMode(state.channel.mode, queueFlags);
             break;
@@ -1970,6 +2013,11 @@ void ui_updateFSM(bool *sync_rtx)
                             state.ui_screen = SETTINGS_M17;
                             break;
 #endif
+#ifdef CONFIG_DSTAR
+                        case S_DSTAR:
+                            state.ui_screen = SETTINGS_DSTAR;
+                            break;
+#endif
                         case S_FM:
                             state.ui_screen = SETTINGS_FM;
                             break;
@@ -2450,6 +2498,111 @@ void ui_updateFSM(bool *sync_rtx)
                 }
                 break;
 #endif
+#ifdef CONFIG_DSTAR
+            case SETTINGS_DSTAR:
+                if(ui_state.edit_mode)
+                {
+                    if(ui_state.menu_selected == DSTAR_TXMSG)
+                    {
+                        if(msg.keys & KEY_ENTER)
+                        {
+                            _ui_textInputConfirm(ui_state.new_message);
+                            strncpy(state.settings.dstar_msg, ui_state.new_message, 20);
+                            state.settings.dstar_msg[20] = '\0';
+                            ui_state.edit_message = false;
+                            ui_state.edit_mode = false;
+                        }
+                        else if(msg.keys & KEY_ESC)
+                        {
+                            ui_state.edit_message = false;
+                            ui_state.edit_mode = false;
+                        }
+                        else if(msg.keys & KEY_UP || msg.keys & KEY_DOWN ||
+                                msg.keys & KEY_LEFT || msg.keys & KEY_RIGHT)
+                        {
+                            _ui_textInputDel(ui_state.new_message);
+                        }
+                        else if(input_isCharPressed(msg))
+                        {
+                            _ui_textInputKeypad(ui_state.new_message, 20, msg, false);
+                        }
+                    }
+                    else
+                    {
+                        uint8_t maxLen = (ui_state.menu_selected == DSTAR_SUFFIX) ? 4 : 8;
+                        if(msg.keys & KEY_ENTER)
+                        {
+                            _ui_textInputConfirm(ui_state.new_callsign);
+                            switch(ui_state.menu_selected)
+                            {
+                                case DSTAR_CALLSIGN:
+                                    strncpy(state.settings.callsign, ui_state.new_callsign, 9);
+                                    state.settings.callsign[9] = '\0';
+                                    break;
+                                case DSTAR_URCALL:
+                                    strncpy(state.settings.dstar_urcall, ui_state.new_callsign, 8);
+                                    state.settings.dstar_urcall[8] = '\0';
+                                    break;
+                                case DSTAR_RPT1:
+                                    strncpy(state.settings.dstar_rpt1, ui_state.new_callsign, 8);
+                                    state.settings.dstar_rpt1[8] = '\0';
+                                    break;
+                                case DSTAR_RPT2:
+                                    strncpy(state.settings.dstar_rpt2, ui_state.new_callsign, 8);
+                                    state.settings.dstar_rpt2[8] = '\0';
+                                    break;
+                                case DSTAR_SUFFIX:
+                                    strncpy(state.settings.dstar_suffix, ui_state.new_callsign, 4);
+                                    state.settings.dstar_suffix[4] = '\0';
+                                    break;
+                            }
+                            ui_state.edit_mode = false;
+                        }
+                        else if(msg.keys & KEY_ESC)
+                        {
+                            ui_state.edit_mode = false;
+                        }
+                        else if(msg.keys & KEY_UP || msg.keys & KEY_DOWN ||
+                                msg.keys & KEY_LEFT || msg.keys & KEY_RIGHT)
+                        {
+                            _ui_textInputDel(ui_state.new_callsign);
+                        }
+                        else if(input_isCharPressed(msg))
+                        {
+                            _ui_textInputKeypad(ui_state.new_callsign, maxLen, msg, true);
+                        }
+                    }
+                }
+                else
+                {
+                    if(msg.keys & KEY_ENTER)
+                    {
+                        ui_state.edit_mode = true;
+                        if(ui_state.menu_selected == DSTAR_TXMSG)
+                        {
+                            ui_state.edit_message = true;
+                            _ui_textInputReset(ui_state.new_message,
+                                               sizeof(ui_state.new_message));
+                        }
+                        else
+                        {
+                            ui_state.edit_message = false;
+                            _ui_textInputReset(ui_state.new_callsign,
+                                               sizeof(ui_state.new_callsign));
+                        }
+                    }
+                    else if(msg.keys & KEY_UP || msg.keys & KNOB_LEFT)
+                        _ui_menuUp(settings_dstar_num);
+                    else if(msg.keys & KEY_DOWN || msg.keys & KNOB_RIGHT)
+                        _ui_menuDown(settings_dstar_num);
+                    else if(msg.keys & KEY_ESC)
+                    {
+                        *sync_rtx = true;
+                        _ui_menuBack(MENU_SETTINGS);
+                    }
+                }
+                break;
+#endif
             case SETTINGS_FM:
                 if (ui_state.edit_mode)
                 {
@@ -2733,6 +2886,12 @@ bool ui_updateGUI()
         // M17 settings screen
         case SETTINGS_M17:
             _ui_drawSettingsM17(&ui_state);
+            break;
+#endif
+#ifdef CONFIG_DSTAR
+        // D-Star settings screen
+        case SETTINGS_DSTAR:
+            _ui_drawSettingsDstar(&ui_state);
             break;
 #endif
         // FM settings screen

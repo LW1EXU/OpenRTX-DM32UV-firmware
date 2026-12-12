@@ -43,6 +43,12 @@ extern "C" {
 void fsk4Hrc7000_setup(const uint8_t devReduce);
 
 /**
+ * Configure the two-point modulation backend for 4FSK transmission using
+ * explicit calibrated SIG_CENTER and RF_MOD_BIAS words (DM-32UV factory cal).
+ */
+void fsk4Hrc7000_setupCalibrated(uint32_t sigCenter, uint32_t modBias);
+
+/**
  * Restore the analog-FM modem state saved by fsk4Hrc7000_setup().
  */
 void fsk4Hrc7000_release();

@@ -450,6 +450,53 @@ int _ui_getM17ValueName(char *buf, uint8_t max_len, uint8_t index)
 }
 #endif
 
+#ifdef CONFIG_DSTAR
+int _ui_getDstarEntryName(char *buf, uint8_t max_len, uint8_t index)
+{
+    if(index >= settings_dstar_num) return -1;
+    sniprintf(buf, max_len, "%s", settings_dstar_items[index]);
+    return 0;
+}
+
+int _ui_getDstarValueName(char *buf, uint8_t max_len, uint8_t index)
+{
+    if(index >= settings_dstar_num) return -1;
+    switch(index)
+    {
+        case DSTAR_CALLSIGN:
+            sniprintf(buf, max_len, "%s", last_state.settings.callsign);
+            break;
+        case DSTAR_URCALL:
+            sniprintf(buf, max_len, "%s", last_state.settings.dstar_urcall[0]
+                                          ? last_state.settings.dstar_urcall : "CQCQCQ");
+            break;
+        case DSTAR_RPT1:
+            sniprintf(buf, max_len, "%s", last_state.settings.dstar_rpt1[0]
+                                          ? last_state.settings.dstar_rpt1 : "DIRECT");
+            break;
+        case DSTAR_RPT2:
+            sniprintf(buf, max_len, "%s", last_state.settings.dstar_rpt2[0]
+                                          ? last_state.settings.dstar_rpt2 : "DIRECT");
+            break;
+        case DSTAR_SUFFIX:
+            sniprintf(buf, max_len, "%s", last_state.settings.dstar_suffix);
+            break;
+        case DSTAR_TXMSG:
+            if(strlen(last_state.settings.dstar_msg) > 7)
+            {
+                char tmp[9];
+                memcpy(tmp, last_state.settings.dstar_msg, 7);
+                tmp[7] = '\0';
+                sniprintf(buf, max_len, "%s*", tmp);
+            }
+            else
+                sniprintf(buf, max_len, "%s", last_state.settings.dstar_msg);
+            break;
+    }
+    return 0;
+}
+#endif
+
 int _ui_getFMEntryName(char* buf, uint8_t max_len, uint8_t index)
 {
     if (index >= settings_fm_num)
@@ -1027,6 +1074,45 @@ void _ui_drawSettingsM17(ui_state_t* ui_state)
 }
 #endif
 
+#ifdef CONFIG_DSTAR
+void _ui_drawSettingsDstar(ui_state_t* ui_state)
+{
+    gfx_clearScreen();
+    gfx_print(layout.top_pos, layout.top_font, TEXT_ALIGN_CENTER,
+              color_white, "D-STAR Settings");
+    if(ui_state->edit_mode)
+    {
+        uint16_t rect_width = CONFIG_SCREEN_WIDTH - (layout.horizontal_pad * 2);
+        uint16_t rect_height = (CONFIG_SCREEN_HEIGHT - (layout.top_h + layout.bottom_h)) / 2;
+        point_t rect_origin = {(CONFIG_SCREEN_WIDTH - rect_width) / 2,
+                               (CONFIG_SCREEN_HEIGHT - rect_height) / 2};
+
+        gfx_printLine(1, 4, layout.top_h, CONFIG_SCREEN_HEIGHT - layout.bottom_h,
+                      layout.horizontal_pad, layout.menu_font,
+                      TEXT_ALIGN_LEFT, color_white,
+                      settings_dstar_items[ui_state->menu_selected]);
+        gfx_drawRect(rect_origin, rect_width, rect_height, color_white, false);
+        if(ui_state->edit_message)
+        {
+            gfx_printLine(1, 1, layout.top_h, CONFIG_SCREEN_HEIGHT - layout.bottom_h,
+                          layout.horizontal_pad, layout.message_font,
+                          TEXT_ALIGN_CENTER, color_white, ui_state->new_message);
+        }
+        else
+        {
+            gfx_printLine(1, 1, layout.top_h, CONFIG_SCREEN_HEIGHT - layout.bottom_h,
+                          layout.horizontal_pad, layout.input_font,
+                          TEXT_ALIGN_CENTER, color_white, ui_state->new_callsign);
+        }
+    }
+    else
+    {
+        _ui_drawMenuListValue(ui_state, ui_state->menu_selected, _ui_getDstarEntryName,
+                              _ui_getDstarValueName);
+    }
+}
+#endif
+
 void _ui_drawSettingsFM(ui_state_t* ui_state)
 {
     gfx_clearScreen();
@@ -1272,6 +1358,11 @@ bool _ui_drawMacroMenu(ui_state_t* ui_state)
 #ifdef CONFIG_M17
         case OPMODE_M17:
             gfx_print(pos_2, layout.top_font, TEXT_ALIGN_CENTER, color_white, "          M17");
+            break;
+#endif
+#ifdef CONFIG_DSTAR
+        case OPMODE_DSTAR:
+            gfx_print(pos_2, layout.top_font, TEXT_ALIGN_CENTER, color_white, "           DSTR");
             break;
 #endif
     }

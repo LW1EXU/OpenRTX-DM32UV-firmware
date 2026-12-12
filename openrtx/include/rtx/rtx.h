@@ -53,6 +53,14 @@ typedef struct
     char     M17_link[10];             /**  M17 LSF traffic originator */
     char     M17_refl[10];             /**  M17 LSF reflector module   */
     char     M17_meta_text[53];        /**< M17 Meta Text              */
+
+    bool     dstarOk;                  /**< D-Star call/header valid   */
+    char     DSTAR_my1[9];             /**< D-Star RX MY1 callsign     */
+    char     DSTAR_my2[5];             /**< D-Star RX MY2 suffix       */
+    char     DSTAR_ur[9];              /**< D-Star RX URCALL           */
+    char     DSTAR_rpt1[9];            /**< D-Star RX RPT1             */
+    char     DSTAR_rpt2[9];            /**< D-Star RX RPT2             */
+    char     DSTAR_msg[21];            /**< D-Star RX slow-data text   */
 }
 rtxStatus_t;
 
@@ -73,7 +81,8 @@ enum opmode
     OPMODE_NONE = 0,        /**< No opMode selected */
     OPMODE_FM   = 1,        /**< Analog FM          */
     OPMODE_DMR  = 2,        /**< DMR                */
-    OPMODE_M17  = 3         /**< M17                */
+    OPMODE_M17  = 3,        /**< M17                */
+    OPMODE_DSTAR = 4        /**< D-Star             */
 };
 
 /**

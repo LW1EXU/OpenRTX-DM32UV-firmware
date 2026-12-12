@@ -24,8 +24,9 @@ enum Mod17Flags {
 #define CONFIG_BAT_LIPO
 #define CONFIG_BAT_NCELLS 2
 
-/* Device supports M17 mode */
+/* Device supports M17 and D-Star modes */
 #define CONFIG_M17
+#define CONFIG_DSTAR
 
 #ifdef __cplusplus
 }
