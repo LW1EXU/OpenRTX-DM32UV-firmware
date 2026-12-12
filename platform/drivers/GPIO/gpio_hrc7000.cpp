@@ -5,6 +5,7 @@
  */
 
 #include "drivers/GPIO/gpio_hrc7000.h"
+#include <errno.h>
 #include <miosix.h>
 
 using namespace miosix;
@@ -51,3 +52,39 @@ void gpio_clearPin(const void *port, const uint8_t pin)
     GlobalIrqLock lock;
     ((GPIO_TypeDef *)port)->DR &= ~(1u << pin);
 }
+
+static int gpioApi_mode(const struct gpioDev *dev, const uint8_t pin,
+                        const uint16_t mode)
+{
+    if (pin > 31)
+        return -EINVAL;
+
+    gpio_setMode(dev->priv, pin, mode);
+    return 0;
+}
+
+static void gpioApi_set(const struct gpioDev *dev, const uint8_t pin)
+{
+    gpio_setPin(dev->priv, pin);
+}
+
+static void gpioApi_clear(const struct gpioDev *dev, const uint8_t pin)
+{
+    gpio_clearPin(dev->priv, pin);
+}
+
+static bool gpioApi_read(const struct gpioDev *dev, const uint8_t pin)
+{
+    return gpio_readPin(dev->priv, pin) != 0;
+}
+
+static const struct gpioApi gpioApi = {
+    gpioApi_mode,
+    gpioApi_set,
+    gpioApi_clear,
+    gpioApi_read,
+};
+
+const struct gpioDev GpioA = { &gpioApi, GPIOA };
+const struct gpioDev GpioB = { &gpioApi, GPIOB };
+const struct gpioDev GpioC = { &gpioApi, GPIOC };

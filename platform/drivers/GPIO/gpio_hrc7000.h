@@ -84,6 +84,14 @@ static inline void gpio_setAltFuncB(const void *port, const uint8_t pin)
     ((GPIO_TypeDef *)port)->ALT_FUNC_B |= (1u << pin);
 }
 
+/**
+ * The three banks as generic gpio devices, for drivers that take a
+ * struct gpioPin (e.g. the W25Qx flash chip select).
+ */
+extern const struct gpioDev GpioA;
+extern const struct gpioDev GpioB;
+extern const struct gpioDev GpioC;
+
 #ifdef __cplusplus
 }
 #endif

@@ -17,7 +17,7 @@
 #include "drivers/GPIO/gpio_mk22.h"
 #elif defined(AT32F423xx)
 #include "gpio_at32f423.h"
-#elif defined(PLATFORM_HD2)
+#elif defined(PLATFORM_HD2) || defined(_CHIP_HR_C7000)
 #include "drivers/GPIO/gpio_hrc7000.h"
 #endif
 
